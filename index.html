@@ -1,0 +1,794 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --concrete:#151B21;
+    --panel:#1D262E;
+    --panel-2:#232E37;
+    --line:#33414C;
+    --steel:#8496A3;
+    --chalk:#E6EBE9;
+    --sodium:#F0B245;
+    --oxide:#4FB39A;
+    --rust:#B5533C;
+    --r:3px;
+  }
+  *{box-sizing:border-box}
+  #app{
+    background:var(--concrete);
+    color:var(--chalk);
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    font-size:14px; line-height:1.5;
+    padding:0 0 40px; margin:0;
+    position:relative; overflow:hidden;
+    border:1px solid var(--line);
+  }
+  #glow{
+    position:absolute; top:-140px; left:50%; transform:translateX(-50%);
+    width:640px; height:340px; pointer-events:none; z-index:0;
+    background:radial-gradient(ellipse at center, rgba(240,178,69,.30), rgba(240,178,69,0) 68%);
+    opacity:.15; transition:opacity .8s ease;
+  }
+  .wrap{position:relative; z-index:1; max-width:840px; margin:0 auto; padding:0 20px}
+
+  /* header */
+  header{padding:22px 0 16px; border-bottom:1px solid var(--line); margin-bottom:22px}
+  .brand{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+  h1{
+    font-family:'Oswald',Impact,sans-serif; font-weight:600; letter-spacing:.09em;
+    text-transform:uppercase; font-size:26px; margin:0; color:var(--chalk);
+  }
+  .brand small{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--steel); letter-spacing:.06em}
+
+  /* floorplan */
+  .plan{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap}
+  .cell{
+    flex:1 1 150px; min-width:130px; text-align:left; cursor:pointer;
+    background:transparent; color:var(--steel);
+    border:1px solid var(--line); border-radius:var(--r);
+    padding:9px 11px; font-family:'IBM Plex Sans',sans-serif; font-size:13px;
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .cell:hover{border-color:var(--steel); color:var(--chalk)}
+  .cell.on{border-color:var(--sodium); color:var(--chalk); background:rgba(240,178,69,.07)}
+  .cell b{display:block; font-family:'Oswald',sans-serif; font-weight:500; letter-spacing:.07em; text-transform:uppercase; font-size:14px}
+  .cell span{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--steel)}
+  .cell.on span{color:var(--sodium)}
+  .cell.done b::after{content:' ✓'; color:var(--oxide)}
+
+  /* generic blocks */
+  section{margin-bottom:26px}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--steel); margin-bottom:10px;
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+  }
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:16px}
+
+  /* stats */
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
+  .stat{background:var(--panel); padding:11px 13px}
+  .stat i{display:block; font-style:normal; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--steel)}
+  .stat b{display:block; font-family:'Oswald',sans-serif; font-weight:500; font-size:22px; letter-spacing:.03em; margin-top:2px}
+  .stat b.dim{color:var(--steel)}
+  .stat b.hot{color:var(--sodium)}
+
+  /* tasks */
+  .task{padding:13px 0; border-bottom:1px solid var(--line)}
+  .task:last-child{border-bottom:none; padding-bottom:2px}
+  .task-head{display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:9px}
+  .task-name{font-weight:500}
+  .task-num{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--steel); white-space:nowrap}
+  .task-num.full{color:var(--oxide)}
+  .sets{display:flex; gap:5px; flex-wrap:wrap; align-items:center}
+  .set{
+    width:38px; height:30px; border:1px solid var(--line); border-radius:2px;
+    background:transparent; cursor:pointer; color:var(--steel);
+    font-family:'IBM Plex Mono',monospace; font-size:11px;
+    transition:all .12s; padding:0;
+  }
+  .set:hover{border-color:var(--sodium); color:var(--chalk)}
+  .set.on{background:var(--oxide); border-color:var(--oxide); color:#0F1A17; font-weight:500}
+  .set.on:hover{background:var(--rust); border-color:var(--rust); color:#fff}
+  .task-tools{margin-top:8px; display:flex; gap:14px}
+
+  /* buttons */
+  button{font-family:inherit}
+  .btn{
+    background:transparent; border:1px solid var(--line); color:var(--chalk);
+    padding:8px 14px; border-radius:var(--r); cursor:pointer; font-size:13px;
+    transition:all .14s;
+  }
+  .btn:hover{border-color:var(--sodium); color:var(--sodium)}
+  .btn[disabled]{opacity:.35; cursor:not-allowed}
+  .btn[disabled]:hover{border-color:var(--line); color:var(--chalk)}
+  .btn.solid{background:var(--sodium); border-color:var(--sodium); color:#1A1208; font-weight:600}
+  .btn.solid:hover{background:#FFC65C; border-color:#FFC65C; color:#1A1208}
+  .btn.sm{padding:5px 10px; font-size:12px}
+  .link{background:none; border:none; padding:0; color:var(--steel); font-size:12px; cursor:pointer; text-decoration:underline; text-underline-offset:3px}
+  .link:hover{color:var(--sodium)}
+  .link.danger:hover{color:var(--rust)}
+
+  /* upgrades */
+  .up{border-bottom:1px solid var(--line); padding:14px 0}
+  .up:last-child{border-bottom:none; padding-bottom:2px}
+  .up-top{display:flex; justify-content:space-between; gap:12px; align-items:baseline; flex-wrap:wrap}
+  .up-title{font-family:'Oswald',sans-serif; font-weight:500; letter-spacing:.07em; text-transform:uppercase; font-size:13px; color:var(--steel)}
+  .up-now{font-weight:500; margin-top:2px}
+  .up-next{font-size:12.5px; color:var(--steel); margin-top:5px}
+  .up-next b{color:var(--chalk); font-weight:500}
+  .pips{display:flex; gap:3px; margin-top:8px}
+  .pip{width:26px; height:4px; background:var(--line); border-radius:1px}
+  .pip.on{background:var(--sodium)}
+  .price{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--sodium); white-space:nowrap}
+  .maxed{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--oxide)}
+
+  /* prompt */
+  .prompt{border:1px solid var(--sodium); background:rgba(240,178,69,.08); border-radius:var(--r); padding:16px; margin-bottom:22px}
+  .prompt h3{font-family:'Oswald',sans-serif; font-weight:500; letter-spacing:.06em; text-transform:uppercase; font-size:15px; margin:0 0 6px}
+  .prompt p{margin:0 0 12px; font-size:13px; color:var(--steel)}
+  .prompt .row{display:flex; gap:8px; flex-wrap:wrap}
+
+  .warn{border-left:2px solid var(--rust); padding-left:12px; font-size:12.5px; color:var(--steel); margin-bottom:14px}
+  .warn b{color:var(--rust); font-weight:500}
+
+  /* forms */
+  input[type=text],input[type=number]{
+    background:var(--concrete); border:1px solid var(--line); color:var(--chalk);
+    padding:8px 10px; border-radius:2px; font-family:inherit; font-size:13px; width:100%;
+  }
+  input:focus{outline:2px solid var(--sodium); outline-offset:1px; border-color:var(--sodium)}
+  .btn:focus-visible,.set:focus-visible,.cell:focus-visible,.link:focus-visible{outline:2px solid var(--sodium); outline-offset:2px}
+  .form-row{display:flex; gap:9px; align-items:flex-end; flex-wrap:wrap; margin-top:12px}
+  .field{flex:1 1 150px}
+  .field.narrow{flex:0 0 92px}
+  .field label{display:block; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--steel); margin-bottom:5px}
+
+  .footer{display:flex; gap:16px; flex-wrap:wrap; padding-top:18px; border-top:1px solid var(--line)}
+  .hidden{display:none}
+  .empty{color:var(--steel); font-size:13px; padding:6px 0}
+
+  #toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%,14px);
+    background:var(--panel-2); border:1px solid var(--sodium); color:var(--chalk);
+    padding:10px 16px; border-radius:var(--r); font-size:13px; z-index:50;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+
+<div id="app">
+  <div id="glow"></div>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Дом</h1>
+        <small id="today-label"></small>
+      </div>
+      <div class="plan" id="plan"></div>
+    </header>
+    <main id="room"></main>
+    <div class="footer">
+      <button class="link" id="btn-export">Выгрузить данные</button>
+      <button class="link" id="btn-import">Загрузить данные</button>
+      <button class="link" id="btn-addroom">Добавить комнату</button>
+      <button class="link" id="btn-notify">Напоминания</button>
+      <button class="link danger" id="btn-wipe">Стереть всё</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ------------------------------------------------------------------ *
+ *  ХРАНЕНИЕ
+ *  Правило: на диске лежат только факты (лог событий) и контент.
+ *  Стрик, опыт, уровни, коэффициент — считаются из лога каждый раз.
+ *  Поэтому правила можно менять задним числом, а лог уедет в БД как есть.
+ * ------------------------------------------------------------------ */
+const KEY_LOG = 'dom:log:v1';
+const KEY_CONTENT = 'dom:content:v1';
+
+const KEY_CFG = 'dom:cfg:v1';
+
+/* Автономная версия: данные лежат в localStorage — то есть на этом
+   устройстве, в этом браузере. Никакого сервера. Чистка данных сайта
+   в настройках браузера их сотрёт, поэтому кнопка «Выгрузить» остаётся
+   единственным настоящим бэкапом. */
+let STORAGE_OK = true;
+const mem = {};
+const store = {
+  async get(k){
+    try{ const v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); }
+    catch(e){ STORAGE_OK = false; return k in mem ? mem[k] : null; }
+  },
+  async set(k,v){
+    mem[k] = v;
+    try{ localStorage.setItem(k, JSON.stringify(v)); }
+    catch(e){ STORAGE_OK = false; warnStorage(); }
+  }
+};
+function warnStorage(){
+  if(document.getElementById('storage-warn')) return;
+  const d = document.createElement('div');
+  d.id = 'storage-warn';
+  d.style.cssText = 'background:#B5533C;color:#fff;padding:10px 20px;font-size:13px;text-align:center';
+  d.textContent = 'Браузер не даёт сохранять данные — всё пропадёт при закрытии вкладки. Проверь настройки приватности или выгружай лог вручную.';
+  document.getElementById('app').prepend(d);
+}
+
+/* ---------------------------- КОНТЕНТ ----------------------------- */
+const DEFAULT_CONTENT = {
+  v: 1,
+  rooms: [
+    {
+      id:'gym', name:'Подвал', sub:'качалка', mode:'daily', baseXp:10,
+      tasks:[
+        {id:'t1', name:'Жим гантелей стоя', portion:10, target:20},
+        {id:'t2', name:'Приседания с гантелями', portion:10, target:30},
+        {id:'t3', name:'Тяга в наклоне', portion:10, target:30},
+        {id:'t4', name:'Махи в стороны', portion:10, target:20}
+      ],
+      upgrades:[
+        {id:'u1', name:'Гантели', base:4, levels:['Ржавые с балкона','Китайские виниловые','Разборные','Обрезиненные','Rogue']},
+        {id:'u2', name:'Пол', base:3, levels:['Голый бетон','Кусок линолеума','Коврик','Резиновое покрытие','Помост']},
+        {id:'u3', name:'Свет', base:5, levels:['Лампочка на проводе','Люминесцентная трубка','LED-панель','Тёплый свет с диммером']},
+        {id:'u4', name:'Охлаждение', base:5, levels:['Открытая дверь','Форточка и надежда','Ведро со льдом','Вентилятор','Сплит-система']},
+        {id:'u5', name:'Форма', base:3, levels:['В чём спал','Старая футболка','Нормальный комплект','Компрессионка']},
+        {id:'u6', name:'Хранение', base:6, levels:['Всё на полу','Ящик из-под яблок','Самодельная стойка','Стойка как в зале']}
+      ]
+    },
+    {
+      id:'bath', name:'Ванная', sub:'база', mode:'daily', baseXp:2,
+      tasks:[
+        {id:'b1', name:'Зубы утром', portion:1, target:1},
+        {id:'b2', name:'Зубы вечером', portion:1, target:1},
+        {id:'b3', name:'Нить', portion:1, target:1}
+      ],
+      upgrades:[
+        {id:'v1', name:'Щётка', base:2, levels:['Обглодыш','Мягкая из Пятёрочки','Средней жёсткости','Электрическая']},
+        {id:'v2', name:'Паста', base:2, levels:['Что было','Обычная','Нормальная','Аптечная']},
+        {id:'v3', name:'Зеркало', base:3, levels:['Мутное','Протёртое','С подсветкой']}
+      ]
+    }
+  ]
+};
+
+/* ----------------------------- ПРАВИЛА ---------------------------- */
+const RULES = {
+  raiseAfterDays: 14,   // выполненных дней на текущей планке
+  maxMissesIn14: 2,     // если пропусков больше — планку поднимать не предлагаем
+  raiseStep: 1.10,
+  softCap: 2.0,         // выше — только вручную
+  coefStep: 0.10,
+  coefFloor: 0.60,
+  recoveryFactor: 1.5,  // цена спасения стрика после пропуска
+  safePerMonth: 3,
+  bonusPerLevel: 0.04,  // аддитивно
+  costGrowth: 1.7
+};
+
+/* ---------------------------- УТИЛИТЫ ----------------------------- */
+const pad = n => String(n).padStart(2,'0');
+const dstr = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => dstr(new Date());
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const nextD = s => { const d = parseD(s); d.setDate(d.getDate()+1); return dstr(d); };
+const uid = () => Math.random().toString(36).slice(2,9);
+const plural = (n,a,b,c) => { const m = n%100; if(m>=11&&m<=14) return c; const k=n%10; return k===1?a:(k>=2&&k<=4?b:c); };
+const days = n => n + ' ' + plural(n,'день','дня','дней');
+
+/* ------------------------- ВЫВОД СОСТОЯНИЯ ------------------------ *
+ * Чистая функция: (комната, лог, дата) -> всё, что показываем.
+ * Никакого сохранённого стрика, никакого сохранённого опыта.
+ * ------------------------------------------------------------------ */
+function derive(room, log, upto){
+  const ev = log.filter(e => e.room === room.id).sort((a,b) => a.ts < b.ts ? -1 : 1);
+  if(!ev.length) return fresh(room, upto);
+
+  const byDate = {};
+  for(const e of ev){
+    (byDate[e.date] = byDate[e.date] || []).push(e);
+  }
+
+  let mult = 1, coef = 1, xp = 0, spent = 0, streak = 0, best = 0;
+  let atLevel = 0, pending = false;
+  const levels = {}, safeByMonth = {}, history = [];
+
+  let cur = Object.keys(byDate).sort()[0];
+  while(cur <= upto){
+    const evs = byDate[cur] || [];
+    const isSafe = evs.some(e => e.type === 'safe');
+    const recovery = pending;
+
+    // сколько подходов нужно сегодня
+    const need = {};
+    let totalNeed = 0, totalDone = 0;
+    for(const t of room.tasks){
+      let sets = Math.ceil(Math.ceil(t.target * mult) / t.portion);
+      if(recovery) sets = Math.ceil(sets * RULES.recoveryFactor);
+      const done = evs.filter(e => e.type === 'set' && e.task === t.id)
+                      .reduce((s,e) => s + (e.delta || 1), 0);
+      need[t.id] = { sets, done: Math.max(0, done), portion: t.portion };
+      totalNeed += sets; totalDone += Math.min(Math.max(0,done), sets);
+    }
+    const complete = room.tasks.length > 0 && room.tasks.every(t => need[t.id].done >= need[t.id].sets);
+
+    // покупки
+    for(const e of evs){
+      if(e.type === 'buy'){ levels[e.upgrade] = (levels[e.upgrade] || 0) + 1; spent += e.cost; }
+      if(e.type === 'accept'){ mult *= RULES.raiseStep; coef = 1; atLevel = 0; }
+      if(e.type === 'decline'){ coef = Math.max(RULES.coefFloor, coef - RULES.coefStep); atLevel = 0; }
+      if(e.type === 'lower'){ mult = Math.max(1, mult / RULES.raiseStep); coef = Math.max(RULES.coefFloor, coef - RULES.coefStep); atLevel = 0; }
+      if(e.type === 'safe'){ const m = cur.slice(0,7); safeByMonth[m] = (safeByMonth[m] || 0) + 1; }
+    }
+
+    let status;
+    if(isSafe){
+      status = 'safe';                       // стрик заморожен, опыта нет
+    } else if(complete){
+      status = 'done';
+      streak += 1; pending = false; atLevel += 1;
+      best = Math.max(best, streak);
+      const bonus = 1 + Object.values(levels).reduce((s,l) => s + l, 0) * RULES.bonusPerLevel;
+      xp += room.baseXp * coef * bonus * (recovery ? 1.5 : 1);
+    } else if(cur === upto){
+      status = 'today';
+    } else {
+      if(streak > 0 && !recovery){ status = 'grace'; pending = true; }
+      else { status = 'miss'; streak = 0; pending = false; }
+    }
+
+    history.push({ date: cur, status });
+    if(cur === upto) {
+      const bonus = 1 + Object.values(levels).reduce((s,l) => s + l, 0) * RULES.bonusPerLevel;
+      return {
+        mult, coef, streak, best, atLevel, levels, bonus,
+        xp: Math.floor(xp), spent, avail: Math.floor(xp) - spent,
+        need, totalNeed, totalDone, complete, isSafe, recovery,
+        safeLeft: RULES.safePerMonth - (safeByMonth[upto.slice(0,7)] || 0),
+        history, dayXp: room.baseXp * coef * bonus
+      };
+    }
+    cur = nextD(cur);
+  }
+  return fresh(room, upto);
+}
+
+function fresh(room, upto){
+  const need = {}; let totalNeed = 0;
+  for(const t of room.tasks){
+    const sets = Math.ceil(t.target / t.portion);
+    need[t.id] = { sets, done:0, portion:t.portion };
+    totalNeed += sets;
+  }
+  return { mult:1, coef:1, streak:0, best:0, atLevel:0, levels:{}, bonus:1,
+    xp:0, spent:0, avail:0, need, totalNeed, totalDone:0, complete:false,
+    isSafe:false, recovery:false, safeLeft:RULES.safePerMonth, history:[],
+    dayXp: room.baseXp };
+}
+
+function cost(up, level){ return Math.round(up.base * Math.pow(RULES.costGrowth, level)); }
+
+function canRaise(room, st){
+  if(st.atLevel < RULES.raiseAfterDays) return false;
+  if(st.mult >= RULES.softCap) return false;
+  const last14 = st.history.slice(-14);
+  const misses = last14.filter(h => h.status === 'miss' || h.status === 'grace').length;
+  return misses <= RULES.maxMissesIn14;
+}
+
+/* ---------------------------- СОСТОЯНИЕ --------------------------- */
+let LOG = [], CONTENT = null, ACTIVE = 'gym';
+
+async function push(e){
+  LOG.push(Object.assign({ id: uid(), ts: new Date().toISOString(), date: today() }, e));
+  await store.set(KEY_LOG, LOG);
+  render();
+}
+async function saveContent(){ await store.set(KEY_CONTENT, CONTENT); render(); }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ----------------------------- ОТРИСОВКА -------------------------- */
+function render(){
+  const d = new Date();
+  document.getElementById('today-label').textContent =
+    d.toLocaleDateString('ru-RU',{ weekday:'long', day:'numeric', month:'long' });
+
+  const room = CONTENT.rooms.find(r => r.id === ACTIVE) || CONTENT.rooms[0];
+  ACTIVE = room.id;
+  const st = derive(room, LOG, today());
+
+  // свет в комнате зависит от суммарного уровня апгрейдов
+  const lvls = Object.values(st.levels).reduce((s,l) => s + l, 0);
+  document.getElementById('glow').style.opacity = Math.min(.85, .15 + lvls * .07);
+
+  renderPlan();
+  renderRoom(room, st);
+}
+
+function renderPlan(){
+  const plan = document.getElementById('plan');
+  plan.innerHTML = '';
+  for(const r of CONTENT.rooms){
+    const st = derive(r, LOG, today());
+    const b = document.createElement('button');
+    b.className = 'cell' + (r.id === ACTIVE ? ' on' : '') + (st.complete || st.isSafe ? ' done' : '');
+    b.innerHTML = `<b>${esc(r.name)}</b><span>${st.streak > 0 ? st.streak + ' подряд' : (r.sub ? esc(r.sub) : '—')} · ${st.avail} XP</span>`;
+    b.onclick = () => { ACTIVE = r.id; render(); };
+    plan.appendChild(b);
+  }
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderRoom(room, st){
+  const el = document.getElementById('room');
+  el.innerHTML = '';
+
+  /* предложение поднять планку */
+  if(canRaise(room, st) && !st.complete){
+    const p = document.createElement('div');
+    p.className = 'prompt';
+    const nm = Math.round(RULES.raiseStep * 100 - 100);
+    p.innerHTML = `<h3>Планку вверх?</h3>
+      <p>${days(st.atLevel)} на текущей планке. Можно добавить ${nm}% — станет ${planLine(room, st.mult * RULES.raiseStep)}.
+      Оставишь как есть — коэффициент опыта упадёт до ${Math.max(RULES.coefFloor, st.coef - RULES.coefStep).toFixed(1)}. Согласишься позже — вернётся к 1.0 сразу.</p>
+      <div class="row">
+        <button class="btn solid" id="acc">Поднять</button>
+        <button class="btn" id="dec">Оставить</button>
+      </div>`;
+    el.appendChild(p);
+    p.querySelector('#acc').onclick = () => { push({ type:'accept', room:room.id }); toast('Планка поднята'); };
+    p.querySelector('#dec').onclick = () => { push({ type:'decline', room:room.id }); toast('Планка прежняя, коэффициент ниже'); };
+  }
+
+  if(st.recovery && !st.complete){
+    const w = document.createElement('div');
+    w.className = 'warn';
+    w.innerHTML = `<b>Вчера пропуск.</b> Стрик ещё жив, но сегодня объём в полтора раза. Закроешь — цепочка продолжится, и опыт за день тоже в полтора раза. Не закроешь — стрик обнулится.`;
+    el.appendChild(w);
+  }
+
+  /* статистика */
+  const s = document.createElement('section');
+  s.innerHTML = `<div class="eyebrow"><span>Комната</span><span>${esc(room.name)}</span></div>
+    <div class="stats">
+      <div class="stat"><i>Стрик</i><b class="${st.streak?'hot':'dim'}">${st.streak}</b></div>
+      <div class="stat"><i>Опыт</i><b>${st.avail}</b></div>
+      <div class="stat"><i>За день</i><b class="dim">${st.dayXp.toFixed(1)}</b></div>
+      <div class="stat"><i>Коэфф.</i><b class="${st.coef<1?'dim':''}">${st.coef.toFixed(1)}</b></div>
+      <div class="stat"><i>Бонус</i><b class="dim">+${Math.round((st.bonus-1)*100)}%</b></div>
+      <div class="stat"><i>Рекорд</i><b class="dim">${st.best}</b></div>
+    </div>`;
+  el.appendChild(s);
+
+  /* сегодняшний день */
+  const t = document.createElement('section');
+  const head = st.isSafe ? 'День заморожен'
+    : st.complete ? 'День закрыт'
+    : `${st.totalDone} из ${st.totalNeed} ${plural(st.totalNeed,'подход','подхода','подходов')}`;
+  t.innerHTML = `<div class="eyebrow"><span>Сегодня</span><span>${head}</span></div>`;
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  if(!room.tasks.length){
+    card.innerHTML = `<div class="empty">Пока пусто. Добавь первое упражнение — и с завтрашнего дня будет что закрывать.</div>`;
+  }
+  for(const task of room.tasks){
+    const n = st.need[task.id];
+    const row = document.createElement('div');
+    row.className = 'task';
+    row.innerHTML = `<div class="task-head">
+        <span class="task-name">${esc(task.name)}</span>
+        <span class="task-num ${n.done>=n.sets?'full':''}">${Math.min(n.done,n.sets)*n.portion} / ${n.sets*n.portion}</span>
+      </div>`;
+    const sets = document.createElement('div');
+    sets.className = 'sets';
+    for(let i = 0; i < n.sets; i++){
+      const b = document.createElement('button');
+      const on = i < n.done;
+      b.className = 'set' + (on ? ' on' : '');
+      b.textContent = n.portion > 1 ? n.portion : '✓';
+      b.title = on ? 'Отменить подход' : 'Записать подход';
+      b.disabled = st.isSafe;
+      b.onclick = () => {
+        if(i < n.done) push({ type:'set', room:room.id, task:task.id, delta:-1 });
+        else push({ type:'set', room:room.id, task:task.id, delta:1 });
+      };
+      sets.appendChild(b);
+    }
+    row.appendChild(sets);
+    const tools = document.createElement('div');
+    tools.className = 'task-tools';
+    const ed = document.createElement('button'); ed.className = 'link'; ed.textContent = 'Изменить';
+    ed.onclick = () => editTask(room, task);
+    const rm = document.createElement('button'); rm.className = 'link danger'; rm.textContent = 'Убрать';
+    rm.onclick = () => {
+      if(!confirm(`Убрать «${task.name}»? История подходов останется в логе.`)) return;
+      room.tasks = room.tasks.filter(x => x.id !== task.id); saveContent(); toast('Упражнение убрано');
+    };
+    tools.append(ed, rm);
+    row.appendChild(tools);
+    card.appendChild(row);
+  }
+  t.appendChild(card);
+
+  /* добавление упражнения */
+  const add = document.createElement('div');
+  add.className = 'form-row';
+  add.innerHTML = `
+    <div class="field"><label>Упражнение</label><input type="text" id="f-name" placeholder="Например, тяга в наклоне"></div>
+    <div class="field narrow"><label>За подход</label><input type="number" id="f-portion" value="10" min="1"></div>
+    <div class="field narrow"><label>Всего</label><input type="number" id="f-target" value="20" min="1"></div>
+    <button class="btn" id="f-add">Добавить</button>`;
+  t.appendChild(add);
+  add.querySelector('#f-add').onclick = () => {
+    const name = add.querySelector('#f-name').value.trim();
+    const portion = Math.max(1, +add.querySelector('#f-portion').value || 1);
+    const target = Math.max(1, +add.querySelector('#f-target').value || 1);
+    if(!name) return toast('Впиши название');
+    room.tasks.push({ id:uid(), name, portion, target });
+    saveContent(); toast('Добавлено');
+  };
+
+  /* действия с днём */
+  const act = document.createElement('div');
+  act.className = 'form-row';
+  const safeBtn = document.createElement('button');
+  safeBtn.className = 'btn sm';
+  safeBtn.textContent = st.isSafe ? 'День заморожен' : `Заморозить день (осталось ${Math.max(0,st.safeLeft)})`;
+  safeBtn.disabled = st.isSafe || st.safeLeft <= 0 || st.complete;
+  safeBtn.onclick = () => {
+    if(!confirm('Заморозить сегодняшний день? Стрик сохранится, опыт не начислится.')) return;
+    push({ type:'safe', room:room.id }); toast('День заморожен');
+  };
+  act.appendChild(safeBtn);
+  if(st.mult > 1){
+    const low = document.createElement('button');
+    low.className = 'btn sm';
+    low.textContent = 'Снизить планку';
+    low.onclick = () => {
+      if(!confirm('Снизить планку на шаг? Коэффициент опыта упадёт, но вернуть можно в любой момент.')) return;
+      push({ type:'lower', room:room.id }); toast('Планка снижена');
+    };
+    act.appendChild(low);
+  }
+  const note = document.createElement('span');
+  note.className = 'task-num';
+  note.style.alignSelf = 'center';
+  note.textContent = 'Планка: ' + planLine(room, st.mult);
+  act.appendChild(note);
+  t.appendChild(act);
+  el.appendChild(t);
+
+  /* апгрейды */
+  const u = document.createElement('section');
+  u.innerHTML = `<div class="eyebrow"><span>Обстановка</span><span>${st.avail} XP свободно</span></div>`;
+  const ucard = document.createElement('div');
+  ucard.className = 'card';
+  if(!room.upgrades.length){
+    ucard.innerHTML = `<div class="empty">Ни одной вещи. Добавь первую — и будет на что копить.</div>`;
+  }
+  for(const up of room.upgrades){
+    const lvl = st.levels[up.id] || 0;
+    const maxed = lvl >= up.levels.length - 1;
+    const price = maxed ? 0 : cost(up, lvl);
+    const row = document.createElement('div');
+    row.className = 'up';
+    row.innerHTML = `<div class="up-top">
+        <div>
+          <div class="up-title">${esc(up.name)}</div>
+          <div class="up-now">${esc(up.levels[lvl])}</div>
+        </div>
+        <div>${maxed ? '<span class="maxed">максимум</span>' : `<span class="price">${price} XP</span>`}</div>
+      </div>`;
+    const pips = document.createElement('div');
+    pips.className = 'pips';
+    for(let i = 0; i < up.levels.length; i++){
+      const p = document.createElement('div');
+      p.className = 'pip' + (i <= lvl ? ' on' : '');
+      pips.appendChild(p);
+    }
+    row.appendChild(pips);
+    if(!maxed){
+      const nx = document.createElement('div');
+      nx.className = 'up-next';
+      nx.innerHTML = `Дальше: <b>${esc(up.levels[lvl+1])}</b> · +${Math.round(RULES.bonusPerLevel*100)}% к опыту`;
+      row.appendChild(nx);
+      const buy = document.createElement('button');
+      buy.className = 'btn sm';
+      buy.style.marginTop = '9px';
+      buy.textContent = 'Купить';
+      buy.disabled = st.avail < price;
+      buy.onclick = () => { push({ type:'buy', room:room.id, upgrade:up.id, cost:price }); toast(up.levels[lvl+1]); };
+      row.appendChild(buy);
+    }
+    const tools = document.createElement('div');
+    tools.className = 'task-tools';
+    const ed = document.createElement('button'); ed.className = 'link'; ed.textContent = 'Изменить';
+    ed.onclick = () => editUpgrade(room, up);
+    tools.appendChild(ed);
+    row.appendChild(tools);
+    ucard.appendChild(row);
+  }
+  u.appendChild(ucard);
+
+  const addu = document.createElement('div');
+  addu.className = 'form-row';
+  addu.innerHTML = `
+    <div class="field"><label>Вещь</label><input type="text" id="u-name" placeholder="Например, велотренажёр"></div>
+    <div class="field narrow"><label>Цена 1 ур.</label><input type="number" id="u-base" value="4" min="1"></div>
+    <div class="field" style="flex:2 1 260px"><label>Уровни через запятую (первый — бесплатный)</label><input type="text" id="u-lv" placeholder="Никакого, Скрипучий с Авито, Нормальный, С экраном"></div>
+    <button class="btn" id="u-add">Добавить</button>`;
+  u.appendChild(addu);
+  addu.querySelector('#u-add').onclick = () => {
+    const name = addu.querySelector('#u-name').value.trim();
+    const levels = addu.querySelector('#u-lv').value.split(',').map(s => s.trim()).filter(Boolean);
+    const base = Math.max(1, +addu.querySelector('#u-base').value || 1);
+    if(!name) return toast('Впиши название вещи');
+    if(levels.length < 2) return toast('Нужно минимум два уровня');
+    room.upgrades.push({ id:uid(), name, base, levels });
+    saveContent(); toast('Вещь добавлена');
+  };
+  el.appendChild(u);
+
+  /* последние дни */
+  if(st.history.length > 1){
+    const h = document.createElement('section');
+    const last = st.history.slice(-28);
+    const map = { done:'█', miss:'·', grace:'▒', safe:'▫', today:'▏' };
+    h.innerHTML = `<div class="eyebrow"><span>Последние ${last.length} ${plural(last.length,'день','дня','дней')}</span><span>█ закрыт · ▒ спасаемый · · пропуск · ▫ заморозка</span></div>
+      <div class="card" style="font-family:'IBM Plex Mono',monospace; letter-spacing:.24em; color:var(--sodium); font-size:16px; word-break:break-all">${last.map(x => map[x.status] || '·').join('')}</div>`;
+    el.appendChild(h);
+  }
+}
+
+function planLine(room, mult){
+  if(!room.tasks.length) return '—';
+  const total = room.tasks.reduce((s,t) => s + Math.ceil(Math.ceil(t.target*mult)/t.portion)*t.portion, 0);
+  return total + ' за день';
+}
+
+function editTask(room, task){
+  const name = prompt('Название упражнения', task.name); if(name === null) return;
+  const portion = prompt('Сколько повторов за один подход', task.portion); if(portion === null) return;
+  const target = prompt('Сколько повторов всего за день (базовая планка)', task.target); if(target === null) return;
+  task.name = name.trim() || task.name;
+  task.portion = Math.max(1, +portion || task.portion);
+  task.target = Math.max(1, +target || task.target);
+  saveContent(); toast('Изменено');
+}
+
+function editUpgrade(room, up){
+  const name = prompt('Название вещи', up.name); if(name === null) return;
+  const levels = prompt('Уровни через запятую (первый — бесплатный)', up.levels.join(', ')); if(levels === null) return;
+  const base = prompt('Цена первого уровня в XP', up.base); if(base === null) return;
+  const arr = levels.split(',').map(s => s.trim()).filter(Boolean);
+  if(arr.length < 2) return toast('Нужно минимум два уровня');
+  up.name = name.trim() || up.name;
+  up.levels = arr;
+  up.base = Math.max(1, +base || up.base);
+  saveContent(); toast('Изменено');
+}
+
+/* --------------------------- НИЖНЕЕ МЕНЮ -------------------------- */
+document.getElementById('btn-export').onclick = () => {
+  const dump = JSON.stringify({ content: CONTENT, log: LOG }, null, 2);
+  const blob = new Blob([dump], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dom-' + today() + '.json';
+  a.click();
+  toast('Файл выгружен');
+};
+
+document.getElementById('btn-import').onclick = () => {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/json';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if(!f) return;
+    try{
+      const data = JSON.parse(await f.text());
+      if(!data.log || !data.content) throw new Error('bad');
+      CONTENT = data.content; LOG = data.log;
+      await store.set(KEY_CONTENT, CONTENT);
+      await store.set(KEY_LOG, LOG);
+      render(); toast('Данные загружены');
+    }catch(e){ toast('Файл не подошёл — нужен экспорт из этого приложения'); }
+  };
+  inp.click();
+};
+
+document.getElementById('btn-addroom').onclick = () => {
+  const name = prompt('Название комнаты', 'Библиотека'); if(!name) return;
+  const xp = prompt('Сколько опыта за закрытый день', '6'); if(xp === null) return;
+  CONTENT.rooms.push({
+    id: uid(), name: name.trim(), sub:'', mode:'daily',
+    baseXp: Math.max(1, +xp || 1), tasks:[], upgrades:[]
+  });
+  ACTIVE = CONTENT.rooms[CONTENT.rooms.length-1].id;
+  saveContent(); toast('Комната добавлена');
+};
+
+document.getElementById('btn-wipe').onclick = async () => {
+  if(!confirm('Стереть весь прогресс и вернуть комнаты по умолчанию? Отменить нельзя.')) return;
+  LOG = []; CONTENT = JSON.parse(JSON.stringify(DEFAULT_CONTENT)); ACTIVE = 'gym';
+  await store.set(KEY_LOG, LOG); await store.set(KEY_CONTENT, CONTENT);
+  render(); toast('Всё стёрто');
+};
+
+/* --------------------------- НАПОМИНАНИЯ -------------------------- *
+ * Работают, пока вкладка открыта (можно закрепить её в браузере).
+ * Системные пуши при закрытом браузере требуют service worker и https —
+ * это следующий шаг, когда файл будет лежать на GitHub Pages.
+ * ------------------------------------------------------------------ */
+let CFG = { every: 0, from: 9, to: 22 };
+let notifyTimer = null;
+
+function anythingLeft(){
+  return CONTENT.rooms.some(r => {
+    const st = derive(r, LOG, today());
+    return r.tasks.length && !st.complete && !st.isSafe;
+  });
+}
+
+function fire(){
+  const h = new Date().getHours();
+  if(h < CFG.from || h >= CFG.to) return;
+  if(!anythingLeft()) return;
+  const left = CONTENT.rooms
+    .filter(r => r.tasks.length && !derive(r, LOG, today()).complete)
+    .map(r => r.name).join(', ');
+  const text = 'Осталось закрыть: ' + left;
+  if(window.Notification && Notification.permission === 'granted'){
+    try{ new Notification('Дом', { body: text, tag: 'dom-reminder' }); }catch(e){ toast(text); }
+  } else {
+    toast(text);
+  }
+  document.title = '● ' + text;
+  setTimeout(() => { document.title = 'Дом'; }, 20000);
+}
+
+function reschedule(){
+  clearInterval(notifyTimer);
+  if(CFG.every > 0) notifyTimer = setInterval(fire, CFG.every * 60000);
+}
+
+document.getElementById('btn-notify').onclick = async () => {
+  const val = prompt('Напоминать раз в сколько минут? 0 — выключить.', CFG.every || 60);
+  if(val === null) return;
+  const every = Math.max(0, Math.floor(+val || 0));
+  let range = prompt('В какие часы напоминать? Формат: 9-22', CFG.from + '-' + CFG.to);
+  if(range === null) range = CFG.from + '-' + CFG.to;
+  const m = range.match(/(\d{1,2})\s*-\s*(\d{1,2})/);
+  CFG = { every, from: m ? +m[1] : 9, to: m ? +m[2] : 22 };
+  await store.set(KEY_CFG, CFG);
+  if(every > 0 && window.Notification && Notification.permission === 'default'){
+    try{ await Notification.requestPermission(); }catch(e){}
+  }
+  reschedule();
+  toast(every ? `Напоминания раз в ${every} мин, с ${CFG.from} до ${CFG.to}` : 'Напоминания выключены');
+};
+
+/* ------------------------------ СТАРТ ----------------------------- */
+(async function init(){
+  try{ localStorage.setItem('dom:probe','1'); localStorage.removeItem('dom:probe'); }
+  catch(e){ STORAGE_OK = false; warnStorage(); }
+  CONTENT = await store.get(KEY_CONTENT) || JSON.parse(JSON.stringify(DEFAULT_CONTENT));
+  LOG = await store.get(KEY_LOG) || [];
+  CFG = await store.get(KEY_CFG) || CFG;
+  document.title = 'Дом';
+  reschedule();
+  render();
+})();
+</script>
